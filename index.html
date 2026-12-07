@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>집지킴이 AI 에이전트 v2.0 — 전·월세 보증금 안전 진단 쇼케이스</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #5b6476;
+      --line: #e5e9f2;
+      --kakao: #fee500;
+      --kakao-ink: #191919;
+      --brand: #1d4ed8;
+      --brand-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --safe: #059669;
+      --safe-soft: #ecfdf5;
+      --navy: #0f172a;
+      --radius: 14px;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 58%, #1d4ed8 100%);
+      color: #fff;
+      padding: 36px 20px 32px;
+      border-bottom: 4px solid var(--kakao);
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .hero-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); color: #f8fafc;
+    }
+    .pill.kakao { background: var(--kakao); color: var(--kakao-ink); border-color: var(--kakao); }
+    .hero h1 { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 34px); letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #cbd5e1; max-width: 780px; font-size: 15px; }
+    .hero-stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-top: 22px;
+    }
+    .stat-box {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px; padding: 12px 14px;
+    }
+    .stat-box .k { font-size: 12px; color: #94a3b8; }
+    .stat-box .v { font-size: 20px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .nav-tabs {
+      position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+    }
+    .nav-inner { display: flex; gap: 8px; overflow-x: auto; padding: 10px 20px; max-width: 1160px; margin: 0 auto; }
+    .tab-btn {
+      border: 1px solid var(--line); background: #fff; color: var(--muted);
+      padding: 9px 15px; border-radius: 999px; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: all .15s;
+    }
+    .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    main { padding: 24px 20px 56px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+    }
+    .card h2, .card h3 { margin: 0 0 12px; letter-spacing: -0.015em; }
+    .case-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .case-btn {
+      text-align: left; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line);
+      background: #fff; cursor: pointer; transition: all .15s;
+    }
+    .case-btn:hover { border-color: #93c5fd; transform: translateY(-1px); }
+    .case-btn.active { border-color: var(--brand); background: var(--brand-soft); }
+    .case-btn .cid { font-size: 11px; font-weight: 800; color: var(--brand); text-transform: uppercase; }
+    .case-btn .ctitle { font-size: 13.5px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+    .case-btn .ctag {
+      display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    }
+    .tag-danger { background: var(--danger-soft); color: var(--danger); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); }
+    .tag-safe { background: var(--safe-soft); color: var(--safe); }
+    .tag-info { background: var(--brand-soft); color: var(--brand); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .badge {
+      display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 800;
+    }
+    .gauge-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .bar-track { height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: flex; margin: 8px 0; }
+    .bar-fill { height: 100%; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--muted); }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+    .clause-item {
+      border-left: 4px solid var(--danger); background: #fffafa; padding: 11px 14px; border-radius: 8px; margin-bottom: 10px;
+    }
+    .clause-item.high { border-left-color: var(--warn); background: #fffdf5; }
+    .copy-box {
+      background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px; font-size: 13.5px;
+      position: relative;
+    }
+    .btn-sm {
+      border: 1px solid var(--brand); background: #fff; color: var(--brand); padding: 5px 11px;
+      border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sm:hover { background: var(--brand); color: #fff; }
+    .btn-primary {
+      border: none; background: var(--brand); color: #fff; padding: 11px 18px; border-radius: 10px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { background: #1e40af; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 14px; font-family: inherit;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    .flow-diagram {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px;
+      background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px;
+    }
+    .flow-node {
+      background: #fff; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 10px 13px;
+      font-size: 12.5px; font-weight: 700; box-shadow: 0 2px 6px rgba(15,23,42,0.04);
+    }
+    .flow-node.highlight { border-color: var(--brand); background: var(--brand-soft); color: #1e3a8a; }
+    .flow-arrow { color: #64748b; font-weight: 800; }
+    .rescue-card {
+      background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+      border: 1.5px solid #93c5fd; border-radius: 12px; padding: 15px 16px; margin-top: 12px;
+    }
+    .footer {
+      background: #0f172a; color: #94a3b8; padding: 26px 20px; font-size: 13px;
+    }
+    .footer strong { color: #f8fafc; }
+    pre.raw {
+      white-space: pre-wrap; word-break: break-word; background: #0f172a; color: #e2e8f0;
+      padding: 12px; border-radius: 10px; font-size: 12px; max-height: 210px; overflow: auto;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <span class="pill kakao">2026 비 마이 에이전트 공모전 · 팀 기기</span>
+        <span class="pill">HouseGuard MCP v1.2 (13개 읽기 전용 툴)</span>
+        <span class="pill">결정론 규칙 엔진 · 96/96 테스트 통과</span>
+      </div>
+      <h1>집지킴이 AI 에이전트 v2.0 (HouseGuard)</h1>
+      <p>
+        등기부등본 말소 판독 · HUG 126% 보증보험 한도 · 반전세 법정 전환율 구제 · 14대 독소특약 감사 · 다매물 비교 랭킹까지.
+        같은 입력에 항상 100% 동일한 법령·수치 결과를 내는 전·월세 보증금 안전 진단 에이전트입니다.
+      </p>
+      <div class="hero-stats">
+        <div class="stat-box"><div class="k">MCP 결정론 도구</div><div class="v">13종 (Read-Only)</div></div>
+        <div class="stat-box"><div class="k">법령 Knowledge Base</div><div class="v">8개 가이드 · 55청크</div></div>
+        <div class="stat-box"><div class="k">자동화 검증(3회 반복 동일성)</div><div class="v">96 / 96 PASS</div></div>
+        <div class="stat-box"><div class="k">외부 API / 개인정보 저장</div><div class="v">0건 (주민번호 자동마스킹)</div></div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <div class="nav-inner">
+      <button class="tab-btn active" onclick="switchTab('scenarios', this)">1. 6대 공식 시나리오 (A~F)</button>
+      <button class="tab-btn" onclick="switchTab('calculator', this)">2. 실시간 안전·반전세·특약 계산기</button>
+      <button class="tab-btn" onclick="switchTab('architecture', this)">3. 빌더 아키텍처 · MCP 13종 명세</button>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <!-- TAB 1: SCENARIOS A~F -->
+    <section id="tab-scenarios" class="section active">
+      <div class="card">
+        <h2>등기부 없이 바로 검증하는 공식 테스트 시나리오 (A~F)</h2>
+        <p style="color:var(--muted); margin:0 0 14px; font-size:14px;">
+          아래 시나리오 카드를 클릭하면 <code>houseguard-mcp v1.2</code> 엔진이 실제 산출한 수치·위험 등급·경매 배당·대체 특약·협상 문안을 즉시 확인할 수 있습니다.
+        </p>
+        <div class="case-pills" id="case-pills"></div>
+        <div id="case-detail"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERACTIVE CALCULATOR -->
+    <section id="tab-calculator" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h3>HUG 126% 안전도 &amp; 반전세 구제 실시간 계산기</h3>
+          <div class="grid-2">
+            <div class="field">
+              <label>주택 유형</label>
+              <select id="c-type">
+                <option value="빌라/다세대">빌라/다세대 (공시가×140%)</option>
+                <option value="오피스텔">오피스텔 (공시가×140%)</option>
+                <option value="원룸/다가구">원룸/다가구 (공시가×140%)</option>
+                <option value="아파트">아파트 (매매시세×90%)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>현재 보증금 (만 원)</label>
+              <input id="c-dep" type="number" value="23000" />
+            </div>
+            <div class="field">
+              <label>매매 시세 (만 원)</label>
+              <input id="c-mkt" type="number" value="24000" />
+            </div>
+            <div class="field">
+              <label>공시가격 (만 원, 비아파트 필수)</label>
+              <input id="c-pub" type="number" value="16000" />
+            </div>
+            <div class="field">
+              <label>선순위 근저당 채권최고액 (만 원)</label>
+              <input id="c-mort" type="number" value="3600" />
+            </div>
+            <div class="field">
+              <label>한국은행 기준금리 (%)</label>
+              <input id="c-bok" type="number" step="0.25" value="2.5" />
+            </div>
+          </div>
+          <div class="field">
+            <label>계약서 특약 문구 (14대 독소특약 즉시 감사)</label>
+            <textarea id="c-clause" rows="3">1. 전입신고는 임대인 요청 시 일주일 유예한다.
+2. 임대인이 잔금일에 추가 대출을 받아 근저당을 설정하는 것에 임차인은 동의한다.
+3. 보증보험 가입 불가 시 임대인은 책임지지 않는다.</textarea>
+          </div>
+          <button class="btn-primary" onclick="runLiveCalc()">규칙 엔진 즉시 진단 실행</button>
+        </div>
+
+        <div class="card" id="calc-output">
+          <h3>진단 결과 미리보기</h3>
+          <p style="color:var(--muted); font-size:14px;">왼쪽 값을 수정하고 <strong>규칙 엔진 즉시 진단 실행</strong>을 누르면 HUG 한도, 안전 점수, 반전세 법정 전환 월세, 독소특약 판정이 즉시 계산됩니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ARCHITECTURE & MCP 13 TOOLS -->
+    <section id="tab-architecture" class="section">
+      <div class="card">
+        <h2>Be My Agent 빌더 풀스택 아키텍처 (v2.0)</h2>
+        <div class="flow-diagram">
+          <div class="flow-node">채팅 입력<br><span style="color:var(--muted);font-weight:400;">텍스트 + 파일첨부</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node highlight">가드레일<br><span style="color:var(--muted);font-weight:400;">PII 마스킹 + 인젝션 차단</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node">유형 변환<br><span style="color:var(--muted);font-weight:400;">Data → Message</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node highlight">에이전트 (Claude Sonnet 5.5)<br><span style="color:var(--muted);font-weight:400;">+ 에이전트 하네스(루프/시간 제어) + 세션 컨텍스트</span></div>
+          <span class="flow-arrow">⇄</span>
+          <div class="flow-node highlight">집지킴이 MCP v1.2 (13종)<br><span style="color:var(--muted);font-weight:400;">Streamable HTTP · Read-Only</span></div>
+          <span class="flow-arrow">+</span>
+          <div class="flow-node">Knowledge 8종<br><span style="color:var(--muted);font-weight:400;">qwen3-embed-8b (55청크)</span></div>
+          <span class="flow-arrow">→</span>
+          <div class="flow-node">채팅 출력<br><span style="color:var(--muted);font-weight:400;">표준 6단 마크다운 리포트</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>집지킴이 MCP v1.2 등록 도구 13종 전체 명세 (전량 읽기 전용 어노테이션)</h3>
+        <table>
+          <thead>
+            <tr><th style="width:22%">도구명 (Tool ID)</th><th style="width:20%">기능명</th><th>역할 및 핵심 산출물</th><th style="width:14%">보안 권한</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>full_jeonse_diagnosis</code></td><td>전·월세 종합 안전 진단</td><td>등기부·금액·특약 통합 진단, 4단계 등급, HUG 한도, 경매 회수액, 추천 특약, 협상 문안</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>compare_properties</code></td><td><strong>[v1.2 신규]</strong> 다매물 비교 랭킹</td><td>2~5개 후보 매물을 동일 기준으로 점수화해 안전 1순위 추천 및 회피 대상 제시</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>calculate_wolse_conversion</code></td><td><strong>[v1.2 신규]</strong> 반전세 법정 전환</td><td>HUG 한도 초과 보증금 감액 시 법정 전환율(기준금리+2%p) 기준 월세·24개월 누적 계산</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>compare_registry_snapshots</code></td><td>계약일·잔금일 등기부 비교</td><td>두 시점 등기부 비교 후 신규 근저당·압류·신탁 탐지 및 잔금 보류/진행 판정</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>build_contract_timeline</code></td><td>계약·잔금·보증보험 일정표</td><td>임대차 신고(30일), 대항력 발생(익일 0시), 보증보험 마감(12개월), 갱신 통지 기간</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>parse_registry_text</code></td><td>등기부등본 권리관계 파싱</td><td>표제부·갑구·을구 구조 파싱 및 <code>N번 ○○등기말소</code> 자동 제외</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>evaluate_jeonse_safety</code></td><td>보증금 안전도·126% 한도</td><td>전세가율, 선순위 합산비율, HUG 한도 및 가입 가능 최대 보증금, 감점 내역</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>audit_lease_clauses</code></td><td>계약서 14대 독소특약 검사</td><td>불리한 특약 14종 탐지 + 법적 근거 + 대체 문구 (임차인 보호 문장은 오탐 방지)</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>calculate_priority_repayment</code></td><td>최우선변제·경매 배당</td><td>최선순위 담보물권 설정일 기준 역대 기준표 자동 매칭 및 낙찰가 배당 시뮬레이션</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>generate_safe_special_terms</code></td><td>맞춤형 안전 특약 생성</td><td>위험 플래그별 계약서 특약란 복사 가능 표준 문구 생성</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>generate_negotiation_and_action_plan</code></td><td>협상 메시지·행동 계획</td><td>위험 등급별 중개사·임대인 카톡 문안, 체크리스트, 공공 상담번호</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>list_sample_cases</code></td><td>연습 사례 목록 조회</td><td>등기부가 없는 사용자를 위한 가상 사례 A~F 목록 반환</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+            <tr><td><code>get_sample_case</code></td><td>연습 사례 데이터 조회</td><td>사례 A~F의 안전한 입력 메타데이터(화이트리스트 검증) 반환</td><td><span class="badge tag-safe">Read-Only</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p style="margin:0 0 6px;">
+        <strong>공식 무료 상담·피해 구제 연락처:</strong>
+        대한법률구조공단 <strong>☎ 132</strong> · 전세피해지원센터 <strong>☎ 1533-8119</strong> · HUG 콜센터 <strong>☎ 1566-9009</strong> · 국토부 불법중개 신고 <strong>☎ 1599-0001</strong>
+      </p>
+      <p style="margin:0;">
+        ※ 본 서비스는 입력된 자료 기반의 규칙 검증·참고용 점검 도구이며 법률 자문이 아닙니다. 개인정보 보호를 위해 주민등록번호 등은 저장하지 않고 즉시 마스킹 처리합니다. (팀 기기 · HouseGuard v2.0)
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const SCENARIOS = {
+      A: {
+        cid: "사례 A", tag: "계약금지 · 20점", cls: "tag-danger",
+        title: "서울 빌라 전세 2억 3천 — 깡통전세 + 독소특약 3건",
+        story: "시세 2억 4천(공시가 1억 6천), 선순위 근저당 3,600만 원 빌라에 보증금 2억 3천만 원 계약 요청. 독소특약 3건 포함.",
+        grade: "계약금지", score: 20, ratio: "95.8% (선순위 합산 110.8%)",
+        hug: { limit: 20160, maxSafe: 16560, excess: 6440, ok: false },
+        auction: { price: 16800, priority: 0, mortgage: 3600, remain: 13200, loss: 9800 },
+        reasons: [
+          "선순위 채권+보증금이 집값의 110.8% — 경매 시 보증금 전액 회수 불가",
+          "HUG 보증보험 한도 20,160만 원을 6,440만 원 초과 (가입 가능 최대 16,560만 원)",
+          "선순위 근저당 3,600만 원 존재",
+          "치명 특약 2건 탐지: 전입신고 유예(주임법 3조), 잔금일 추가 근저당 허용"
+        ],
+        rescue: "보증금을 16,560만 원으로 6,440만 원 감액하고 법정 전월세 전환율 상한 연 4.5%(기준금리 2.5%+2%p) 적용 시 → 추가 월세 24.2만 원(24개월 580.8만 원)으로 HUG 보증보험 가입 가능 구간 진입!",
+        clauses: [
+          "1. [권리변동 금지] 임대인은 잔금일 다음 날까지 이 주택에 근저당권 등 새로운 권리를 설정하지 않는다. 위반 시 계약 해제 및 계약금 상당 위약금 지급.",
+          "2. [보증보험 조건부] 임대인 또는 주택 사유로 전세보증금 반환보증 가입이 거절되면 본 계약은 무효로 하고 계약금 전액을 즉시 반환한다.",
+          "3. [선순위 근저당 말소] 임대인은 잔금 수령 즉시 근저당권을 전액 상환·말소하고 접수증을 교부한다."
+        ],
+        msg: "공인중개사님, 안녕하세요. 알려 주신 매물을 확인해 보니 선순위 근저당 3,600만원, 보증보험 한도 6,440만 원 초과 및 불리한 특약 3건 문제가 있어 보증금 23,000만 원을 지키기 어렵다고 판단했습니다. 계약은 진행하지 않겠습니다."
+      },
+      B: {
+        cid: "사례 B", tag: "계약금지 · 0점", cls: "tag-danger",
+        title: "인천 신탁 + 임의경매개시결정 물건",
+        story: "등기부 갑구 소유자가 주식회사카타신탁인데 위탁자(원 집주인) 단독 계약 특약 요구 + 임의경매개시결정 등기 확인.",
+        grade: "계약금지", score: 0, ratio: "66.7% (선순위 합산 123.8%)",
+        hug: { limit: 18900, maxSafe: 6900, excess: 7100, ok: false },
+        auction: { price: 14700, priority: 4800, mortgage: 9900, remain: 0, loss: 9200 },
+        reasons: [
+          "갑구 권리침해(임의경매개시결정 2026-10-02) 진행 중 — 즉시 계약 금지",
+          "신탁등기 물건인데 수탁자(신탁회사) 동의 없이 위탁자 단독 체결 시도(치명 특약)",
+          "선순위 근저당 12,000만 원 + 보증금 합산 123.8% (HUG 한도 7,100만 원 초과)"
+        ],
+        clauses: [
+          "1. [신탁 물건] 잔금 전까지 수탁자(신탁회사) 임대차 동의서와 신탁원부 교부 및 신탁원부 지정 계좌 입금 (미교부 시 해제)",
+          "2. [권리침해 말소 선행] 잔금일 전까지 경매·압류·가압류 등기가 말소되지 않으면 계약 해제 및 계약금 전액 반환"
+        ],
+        msg: "공인중개사님, 등기부상 임의경매개시결정 및 신탁등기 문제가 있어 보증금 14,000만 원을 지킬 수 없어 계약하지 않겠습니다. 가계약금이 있다면 즉시 반환 부탁드립니다."
+      },
+      C: {
+        cid: "사례 C", tag: "안전 · 95점", cls: "tag-safe",
+        title: "서울 원룸 5천 — 말소된 근저당 오탐 방지 사례",
+        story: "을구 1번 근저당 6,000만 원이 있으나 2번 '1번근저당권설정등기말소'로 이미 소멸. 보호 특약 3건도 정상 통과.",
+        grade: "안전", score: 95, ratio: "22.7% (선순위 합산 22.7%)",
+        hug: { limit: 20160, maxSafe: 20160, excess: 0, ok: true },
+        auction: { price: 15400, priority: 5000, mortgage: 0, remain: 0, loss: 0 },
+        reasons: [
+          "을구 1번 근저당은 2020-09-14 말소 확인 → 유효 선순위 채권 0원",
+          "HUG 보증보험 한도 20,160만 원 내 여유 충족 (가입 가능)",
+          "서울 소액임차인 최우선변제 대상 (보증금 5,000만 원 전액 보호 구간)",
+          "특약 3건 모두 임차인 보호 조항으로 독소특약 0건"
+        ],
+        clauses: [
+          "1. [권리변동 금지] 임대인은 잔금일 다음 날까지 근저당권 등 새로운 권리를 설정하지 않는다.",
+          "2. [보증보험 조건부] 보증보험 가입 거절 시 계약은 무효로 하고 계약금 전액을 즉시 반환한다.",
+          "3. [세금 체납 확인] 계약일과 잔금일에 국세·지방세 납세증명서를 제시한다."
+        ],
+        msg: "공인중개사님, 보증금 5,000만 원 계약 건은 특약란에 권리변동 금지·보증보험 조건부·납세증명서 제시 3가지를 넣고 진행하고 싶습니다."
+      },
+      D: {
+        cid: "사례 D", tag: "잔금 보류", cls: "tag-danger",
+        title: "잔금일 아침 등기부 비교 — 기습 근저당 1억 5,600만 탐지",
+        story: "계약일엔 깨끗했던 등기부를 잔금 송금 직전 다시 비교한 결과 당일 새 근저당 15,600만 원이 설정됨.",
+        grade: "잔금 보류", score: 10, ratio: "등기부 변동 1건 (치명)",
+        diff: { beforeOwner: "정저처", beforeMort: 0, afterOwner: "정저처", afterMort: 15600,
+                what: "새 근저당 15,600만 원이 2027-01-15에 설정됐습니다." },
+        reasons: [
+          "계약일(근저당 0원) 대비 잔금 직전 을구 1번 근저당 15,600만 원 신규 설정",
+          "임차인의 대항력은 전입신고 다음 날 0시에 발생하므로 당일 근저당이 선순위가 됨",
+          "지금 송금하면 보증금이 1억 5,600만 원 대출보다 후순위로 밀림"
+        ],
+        clauses: [
+          "즉시 송금을 보류하고 문자·카톡으로 변동 사유 문의 및 권리변동 금지 특약 근거 계약 해제·계약금 반환 청구 (불응 시 ☎132 상담)"
+        ],
+        msg: "잔금 이체 직전 오늘 아침 등기부등본을 재발급해 보니 계약 당시에 없던 근저당 15,600만 원이 새로 설정되어 있어 우선 잔금 송금을 보류합니다. 변동 경위 확인 부탁드립니다."
+      },
+      E: {
+        cid: "사례 E", tag: "소액임차인 아님", cls: "tag-warn",
+        title: "서울 1억 4천 — 2019년 근저당으로 최우선변제 탈락 함정",
+        story: "현행 서울 기준(1억 6,500만 이하)으로는 소액임차인처럼 보이나, 2019-10-08 설정 근저당 때문에 당시 기준(1억 1,000만 이하)이 소급 적용됨.",
+        grade: "위험 (배당 0원)", score: 35, ratio: "적용 기준표: 2018-09-18 시행분",
+        hug: { limit: 0, maxSafe: 0, excess: 0, ok: false },
+        auction: { price: 15000, priority: 0, mortgage: 7200, remain: 7800, loss: 6200 },
+        reasons: [
+          "최선순위 근저당 설정일(2019-10-08) 기준표 적용 → 보증금 상한 11,000만 원 이하",
+          "보증금 14,000만 원은 상한 초과로 최우선변제금 0원 (중개사 설명과 다름!)",
+          "낙찰가 15,000만 원 가정 시 선순위 근저당 7,200만 공제 후 7,800만 원만 회수 → 예상 손실 6,200만 원"
+        ],
+        clauses: [
+          "1. [선순위 근저당 말소] 잔금 지급과 동시에 2019년 근저당 7,200만 원을 전액 상환·말소한다.",
+          "2. [보증금 감액] 말소가 불가하면 보증금을 최우선변제 범위(11,000만 원 이하) 또는 HUG 가입 한도로 감액한다."
+        ],
+        msg: "확인해 보니 이 주택은 2019년 근저당 설정일이 기준이 되어 보증금 1억 4천만 원으로는 소액임차인 최우선변제를 받을 수 없습니다. 근저당 말소 또는 보증보험 조건이 확인되어야 계약 가능합니다."
+      },
+      F: {
+        cid: "사례 F", tag: "다매물 비교 랭킹", cls: "tag-info",
+        title: "[v1.2 신규] 매물 2건 동시 비교 — 가나빌라 vs 거너하우스",
+        story: "후보 매물 2건의 등기부·금액·특약을 한 번에 비교해 1순위 추천 매물과 회피 매물을 결정론 점수로 랭킹합니다.",
+        grade: "1순위: 거너하우스", score: 95, ratio: "비교 2건 완료",
+        ranking: [
+          { rank: 1, name: "후보2 거너하우스 302호", grade: "안전", score: 95, ratio: "22.7%", hug: "가입 가능 (한도 20,160만)", loss: "0만 원" },
+          { rank: 2, name: "후보1 가나빌라 202호", grade: "계약금지", score: 20, ratio: "95.8%", hug: "6,440만 초과(불가)", loss: "9,800만 원" }
+        ],
+        reasons: [
+          "1순위 '후보2 거너하우스 302호' (안전 · 95점): 말소 근저당 제외 후 선순위 0원, HUG 가능, 경매 예상 손실 0원",
+          "2순위 '후보1 가나빌라 202호' (계약금지 · 20점): HUG 한도 6,440만 원 초과 + 선순위 합산 110.8% → 계약 회피 권고"
+        ],
+        clauses: [
+          "후보2 거너하우스 302호 기준으로 진행하되, 권리변동 금지·보증보험 조건부·납세증명서 확인 3대 특약을 삽입하세요."
+        ],
+        msg: "두 매물 안전 비교 결과, 거너하우스 302호는 안전(95점)·보증보험 가능으로 1순위 추천, 가나빌라 202호는 보증보험 불가로 회피를 권고합니다."
+      }
+    };
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function copyText(txt, btn) {
+      navigator.clipboard.writeText(txt).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = "복사 완료!";
+        setTimeout(() => btn.textContent = prev, 1400);
+      });
+    }
+
+    function renderCase(key) {
+      document.querySelectorAll('.case-btn').forEach(b => b.classList.toggle('active', b.dataset.key === key));
+      const c = SCENARIOS[key];
+      const badgeCls = c.grade.includes("안전") || c.grade.includes("1순위") ? "tag-safe" : (c.grade.includes("위험") ? "tag-warn" : "tag-danger");
+      const scoreColor = c.score >= 85 ? "#059669" : (c.score >= 65 ? "#d97706" : "#dc2626");
+      const r = 34, circ = 2 * Math.PI * r, dash = circ * (c.score / 100);
+
+      let midHtml = "";
+      if (c.ranking) {
+        midHtml = `
+          <div class="card" style="box-shadow:none; background:#f8fafc; margin-bottom:14px;">
+            <h3 style="margin-bottom:8px;">다매물 비교 랭킹 결과 (<code>compare_properties</code>)</h3>
+            <table>
+              <thead><tr><th>순위</th><th>매물명</th><th>등급</th><th>안전점수</th><th>전세가율</th><th>HUG 보증보험</th><th>경매 예상손실</th></tr></thead>
+              <tbody>
+                ${c.ranking.map(x => `
+                  <tr>
+                    <td><strong>#${x.rank}</strong></td>
+                    <td><strong>${x.name}</strong></td>
+                    <td><span class="badge ${x.grade==='안전'?'tag-safe':'tag-danger'}">${x.grade}</span></td>
+                    <td><strong>${x.score}점</strong></td>
+                    <td>${x.ratio}</td>
+                    <td>${x.hug}</td>
+                    <td>${x.loss}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (c.diff) {
+        midHtml = `
+          <div class="card" style="box-shadow:none; background:#fef2f2; border-color:#fecaca; margin-bottom:14px;">
+            <h3 style="color:#b91c1c;">계약일 vs 잔금일 등기부 비교 (<code>compare_registry_snapshots</code>)</h3>
+            <table>
+              <thead><tr><th>구분</th><th>계약일 등기부 (Before)</th><th>잔금일 아침 등기부 (After)</th><th>판정</th></tr></thead>
+              <tbody>
+                <tr><td>소유자</td><td>${c.diff.beforeOwner}</td><td>${c.diff.afterOwner}</td><td>유지</td></tr>
+                <tr><td>선순위 근저당 합계</td><td>0만 원</td><td style="color:#dc2626;font-weight:800;">${c.diff.afterMort.toLocaleString()}만 원 (+신규)</td><td><span class="badge tag-danger">잔금 보류</span></td></tr>
+              </tbody>
+            </table>
+            <p style="margin:8px 0 0; font-size:13.5px;"><strong>탐지 내역:</strong> ${c.diff.what}</p>
+          </div>`;
+      } else if (c.auction) {
+        const a = c.auction;
+        const tot = Math.max(1, a.priority + a.mortgage + a.remain + a.loss);
+        const w1 = (a.priority / tot * 100).toFixed(1);
+        const w2 = (a.mortgage / tot * 100).toFixed(1);
+        const w3 = (a.remain / tot * 100).toFixed(1);
+        const w4 = (a.loss / tot * 100).toFixed(1);
+        midHtml = `
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="card" style="box-shadow:none; background:#f8fafc; margin:0;">
+              <h3>경매 배당 시뮬레이션 (낙찰가 70% = ${a.price.toLocaleString()}만 원)</h3>
+              <div class="bar-track">
+                ${a.priority > 0 ? `<div class="bar-fill" style="width:${w1}%;background:#059669;" title="최우선변제"></div>` : ""}
+                ${a.mortgage > 0 ? `<div class="bar-fill" style="width:${w2}%;background:#64748b;" title="선순위 근저당"></div>` : ""}
+                ${a.remain > 0 ? `<div class="bar-fill" style="width:${w3}%;background:#2563eb;" title="확정일자 회수"></div>` : ""}
+                ${a.loss > 0 ? `<div class="bar-fill" style="width:${w4}%;background:#dc2626;" title="예상 손실"></div>` : ""}
+              </div>
+              <div class="legend">
+                <span><i class="dot" style="background:#059669"></i>최우선변제 ${a.priority.toLocaleString()}만</span>
+                <span><i class="dot" style="background:#64748b"></i>선순위근저당 ${a.mortgage.toLocaleString()}만</span>
+                <span><i class="dot" style="background:#2563eb"></i>잔여회수 ${a.remain.toLocaleString()}만</span>
+                <span><i class="dot" style="background:#dc2626"></i>예상손실 ${a.loss.toLocaleString()}만</span>
+              </div>
+            </div>
+            <div class="card" style="box-shadow:none; background:#f8fafc; margin:0;">
+              <h3>HUG 보증보험 126% 판정</h3>
+              ${c.hug.limit > 0 ? `
+                <p style="margin:0 0 6px; font-size:14px;">
+                  HUG 총 한도: <strong>${c.hug.limit.toLocaleString()}만 원</strong> ·
+                  가입 가능 최대 보증금: <strong>${c.hug.maxSafe.toLocaleString()}만 원</strong>
+                </p>
+                <span class="badge ${c.hug.ok ? 'tag-safe' : 'tag-danger'}">
+                  ${c.hug.ok ? '가입 가능 구간' : `한도 ${c.hug.excess.toLocaleString()}만 원 초과 (가입 어려움)`}
+                </span>
+              ` : `<p style="margin:0;color:var(--muted);font-size:13.5px;">2019년 근저당 설정일 기준 소액임차인 소급 탈락 검증 시나리오입니다.</p>`}
+            </div>
+          </div>`;
+      }
+
+      const rescueHtml = c.rescue ? `
+        <div class="rescue-card">
+          <strong>[v1.2 반전세 구제 시뮬레이션 (<code>calculate_wolse_conversion</code>)]</strong><br>
+          <span style="font-size:13.5px;">${c.rescue}</span>
+        </div>` : "";
+
+      const clausesText = c.clauses.join("\n");
+      document.getElementById("case-detail").innerHTML = `
+        <div class="card" style="box-shadow:none; border-color:#cbd5e1;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:14px;">
+            <div>
+              <span class="badge ${badgeCls}">${c.grade}</span>
+              <h3 style="margin:8px 0 4px;">${c.title}</h3>
+              <p style="margin:0; color:var(--muted); font-size:14px;">${c.story}</p>
+            </div>
+            <div class="gauge-wrap">
+              <svg width="86" height="86" viewBox="0 0 86 86">
+                <circle cx="43" cy="43" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="9"></circle>
+                <circle cx="43" cy="43" r="${r}" fill="none" stroke="${scoreColor}" stroke-width="9"
+                  stroke-dasharray="${dash} ${circ}" stroke-linecap="round" transform="rotate(-90 43 43)"></circle>
+                <text x="43" y="47" text-anchor="middle" font-size="16" font-weight="800" fill="#0f172a">${c.score}점</text>
+              </svg>
+              <div style="font-size:12.5px; color:var(--muted);">
+                <div>지표 요약</div>
+                <strong style="color:var(--ink);">${c.ratio}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <strong>핵심 진단 근거</strong>
+            <ul style="margin:6px 0 0; padding-left:20px; font-size:14px;">
+              ${c.reasons.map(x => `<li>${x}</li>`).join("")}
+            </ul>
+            ${rescueHtml}
+          </div>
+
+          ${midHtml}
+
+          <div class="grid-2">
+            <div class="copy-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong>추천 안전 특약</strong>
+                <button class="btn-sm" onclick='copyText(${JSON.stringify(clausesText)}, this)'>특약 복사</button>
+              </div>
+              <div style="white-space:pre-line; color:#334155;">${clausesText}</div>
+            </div>
+            <div class="copy-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong>중개사·임대인 전달 메시지</strong>
+                <button class="btn-sm" onclick='copyText(${JSON.stringify(c.msg)}, this)'>메시지 복사</button>
+              </div>
+              <div style="color:#334155;">${c.msg}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function initCases() {
+      const wrap = document.getElementById("case-pills");
+      wrap.innerHTML = Object.keys(SCENARIOS).map(k => {
+        const c = SCENARIOS[k];
+        return `<button class="case-btn" data-key="${k}" onclick="renderCase('${k}')">
+          <div class="cid">${c.cid}</div>
+          <div class="ctitle">${c.title.split("—")[0].trim()}</div>
+          <span class="ctag ${c.cls}">${c.tag}</span>
+        </button>`;
+      }).join("");
+      renderCase("A");
+    }
+
+    function runLiveCalc() {
+      const type = document.getElementById("c-type").value;
+      const dep = Number(document.getElementById("c-dep").value) || 0;
+      const mkt = Number(document.getElementById("c-mkt").value) || 0;
+      const pub = Number(document.getElementById("c-pub").value) || 0;
+      const mort = Number(document.getElementById("c-mort").value) || 0;
+      const bok = Number(document.getElementById("c-bok").value) || 2.5;
+      const clauseText = document.getElementById("c-clause").value || "";
+
+      const isApt = type === "아파트";
+      const houseBase = isApt ? mkt : (pub > 0 ? Math.round(pub * 1.4) : 0);
+      const hugLimit = houseBase > 0 ? Math.round(houseBase * 0.9) : 0;
+      const maxSafeDep = hugLimit > 0 ? Math.max(0, hugLimit - mort) : 0;
+      const excess = hugLimit > 0 ? Math.max(0, (dep + mort) - hugLimit) : 0;
+      const jRatio = mkt > 0 ? ((dep / mkt) * 100).toFixed(1) : "-";
+      const cRatio = mkt > 0 ? (((dep + mort) / mkt) * 100).toFixed(1) : "-";
+
+      const legalRate = Math.min(10, Number((bok + 2.0).toFixed(2)));
+      const needCut = excess > 0 ? dep - maxSafeDep : 0;
+      const moDelta = needCut > 0 ? ((needCut * (legalRate / 100)) / 12).toFixed(1) : "0.0";
+      const cum24 = (Number(moDelta) * 24).toFixed(1);
+
+      const rules = [
+        ["전입신고 지연/유예", /전입신고.{0,20}(유예|금지|미루|늦추|불가)/, /(협조|당일)/, "치명", "주임법 제3조·제10조"],
+        ["잔금 후 추가 근저당 허용", /(근저당|대출).{0,25}(동의|허락|가능)/, /(설정하지\s*않|말소)/, "치명", "주임법 제3조 제1항"],
+        ["보증보험 비협조·면책", /(보증보험|반환보증|HUG).{0,25}(책임지지\s*않|협조.{0,6}않)/, /(무효|반환)/, "높음", "주임법 제10조"],
+        ["신탁회사 동의 생략", /신탁.{0,25}(동의\s*없|단독|생략)/, /(동의서를\s*교부)/, "치명", "신탁법 제4조·제31조"],
+        ["대항력·우선변제권 포기", /(대항력|우선변제|최우선변제).{0,20}(포기|주장하지\s*않)/, /(제한하지\s*않)/, "치명", "주임법 제8조·제10조"],
+        ["위반건축물 위험 감수", /(위반건축물|근린생활|근생).{0,25}(감수|이의.{0,8}않|현황대로)/, /(아님을\s*보증)/, "치명", "건축법 제79조"]
+      ];
+      const findings = [];
+      for (const s of clauseText.split(/\n|(?<=[.!?])\s+/)) {
+        const line = s.trim();
+        if (!line) continue;
+        for (const [name, pat, exc, sev, basis] of rules) {
+          if (pat.test(line) && !exc.test(line)) {
+            findings.push({ name, sev, basis, line });
+          }
+        }
+      }
+
+      let grade = "안전", gCls = "tag-safe";
+      if (excess > 0 || Number(cRatio) >= 90 || findings.filter(x => x.sev === "치명").length >= 2) {
+        grade = "계약금지"; gCls = "tag-danger";
+      } else if (Number(cRatio) >= 80 || findings.length > 0) {
+        grade = "주의/위험"; gCls = "tag-warn";
+      }
+
+      document.getElementById("calc-output").innerHTML = `
+        <h3>실시간 진단 결과</h3>
+        <div style="margin-bottom:10px;"><span class="badge ${gCls}">${grade}</span></div>
+        <ul style="padding-left:18px; font-size:14px; margin:8px 0;">
+          <li>전세가율: <strong>${jRatio}%</strong> / 선순위+보증금 합산율: <strong>${cRatio}%</strong></li>
+          <li>HUG 총 허용 한도: <strong>${hugLimit.toLocaleString()}만 원</strong> · 안전 보증금 상한: <strong>${maxSafeDep.toLocaleString()}만 원</strong></li>
+          <li>초과 위험 금액: <strong style="color:${excess>0?'#dc2626':'#059669'}">${excess.toLocaleString()}만 원</strong></li>
+        </ul>
+        ${needCut > 0 ? `
+          <div class="rescue-card">
+            <strong>반전세(월세 전환) 안전 구제안</strong><br>
+            <div style="font-size:13.5px; margin-top:4px;">
+              보증금을 <strong>${maxSafeDep.toLocaleString()}만 원</strong>으로 <strong>${needCut.toLocaleString()}만 원</strong> 낮추면
+              법정 전환율 상한 연 <strong>${legalRate}%</strong>(기준금리 ${bok}% + 2.0%p) 기준
+              추가 월세 <strong>월 ${moDelta}만 원</strong> (24개월 ${cum24}만 원)으로 HUG 보증보험 안전 구간에 들어옵니다.
+            </div>
+          </div>` : ""}
+        <div style="margin-top:14px;">
+          <strong>독소특약 감사 결과 (${findings.length}건 탐지)</strong>
+          ${findings.length === 0 ? `<p style="color:var(--safe);font-size:13.5px;">탐지된 주요 독소특약이 없습니다.</p>` :
+            findings.map(f => `<div class="clause-item ${f.sev==='치명'?'':'high'}">
+              <strong>[${f.sev}] ${f.name}</strong> (${f.basis})<br>
+              <span style="font-size:12.5px;color:var(--muted);">문제 문장: "${f.line}"</span>
+            </div>`).join("")}
+        </div>
+      `;
+    }
+
+    initCases();
+    runLiveCalc();
+  </script>
+</body>
+</html>
